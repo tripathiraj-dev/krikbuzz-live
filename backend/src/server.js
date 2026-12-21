@@ -1,0 +1,41 @@
+const http = require('http');
+require('./env');
+const app = require('./app');
+const pool = require('./db/pool');
+const { seedDemoMatch, DEMO_MATCH } = require('./db/seed');
+const { startSimulator, stopSimulator } = require('./services/simulator');
+const { attachWsServer, closeWsServer } = require('./services/wsHub');
+
+const port = Number(process.env.PORT) || 8000;
+
+async function start() {
+  const server = http.createServer(app);
+  attachWsServer(server);
+
+  server.listen(port, () => {
+    console.log(`Server listening on http://localhost:${port} (WebSocket at /ws)`);
+  });
+
+  try {
+    await seedDemoMatch();
+    console.log(`Seeded always-live match '${DEMO_MATCH.id}' (${DEMO_MATCH.team_a} vs ${DEMO_MATCH.team_b}).`);
+    startSimulator({ matchId: DEMO_MATCH.id, intervalMs: 3000 });
+    console.log(`Started ball simulator for match '${DEMO_MATCH.id}' (every 3s).`);
+  } catch (err) {
+    console.error('Failed to seed demo match or start simulator:', err.message);
+  }
+
+  const shutdown = async () => {
+    stopSimulator();
+    closeWsServer();
+    server.close(async () => {
+      await pool.end();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+start();
