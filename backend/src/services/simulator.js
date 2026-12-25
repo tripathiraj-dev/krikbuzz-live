@@ -6,6 +6,7 @@ const { generateAndBroadcastCommentary } = require('./ai');
 
 const MAX_LEGAL_BALLS_PER_INNINGS = 20 * 6; // 20 overs
 const MAX_WICKETS_PER_INNINGS = 10;
+const MAX_INNINGS = 2;
 
 const TEAM_ROSTERS = {
   India: {
@@ -221,8 +222,33 @@ async function simulateNextBall(matchId) {
 
     const match = matchResult.rows[0];
     let currentInnings = Number(match.current_innings) || 1;
+    let matchReset = false;
 
-    const inningsStats = await getMatchScoreboard(matchId, currentInnings, client);
+    const seqResult = await client.query(
+      `SELECT COALESCE(MAX(seq), 0)::int AS max_seq
+       FROM balls
+       WHERE match_id = $1`,
+      [matchId]
+    );
+    const nextSeq = seqResult.rows[0].max_seq + 1;
+
+    // Self-heal any match left past innings 2 (e.g., older unbounded rollover).
+    if (currentInnings > MAX_INNINGS) {
+      currentInnings = 1;
+      matchReset = true;
+      await client.query('DELETE FROM balls WHERE match_id = $1', [matchId]);
+      await client.query('DELETE FROM predictions WHERE match_id = $1', [matchId]);
+      await client.query(
+        `UPDATE matches
+         SET current_innings = 1
+         WHERE id = $1`,
+        [matchId]
+      );
+    }
+
+    const inningsStats = matchReset
+      ? { legalBalls: 0, wickets: 0 }
+      : await getMatchScoreboard(matchId, currentInnings, client);
     let inningsLegalBalls = inningsStats.legalBalls;
     let inningsWickets = inningsStats.wickets;
 
@@ -230,7 +256,16 @@ async function simulateNextBall(matchId) {
       inningsLegalBalls >= MAX_LEGAL_BALLS_PER_INNINGS ||
       inningsWickets >= MAX_WICKETS_PER_INNINGS
     ) {
-      currentInnings += 1;
+      if (currentInnings >= MAX_INNINGS) {
+        // Cycle cleanly back to a fresh innings 1 while keeping seq strictly increasing.
+        currentInnings = 1;
+        matchReset = true;
+        await client.query('DELETE FROM balls WHERE match_id = $1', [matchId]);
+        await client.query('DELETE FROM predictions WHERE match_id = $1', [matchId]);
+      } else {
+        currentInnings += 1;
+      }
+
       await client.query(
         `UPDATE matches
          SET current_innings = $1
@@ -240,14 +275,6 @@ async function simulateNextBall(matchId) {
       inningsLegalBalls = 0;
       inningsWickets = 0;
     }
-
-    const seqResult = await client.query(
-      `SELECT COALESCE(MAX(seq), 0)::int AS max_seq
-       FROM balls
-       WHERE match_id = $1`,
-      [matchId]
-    );
-    const nextSeq = seqResult.rows[0].max_seq + 1;
 
     const overNumber = Math.floor(inningsLegalBalls / 6) + 1;
     const ballInOver = (inningsLegalBalls % 6) + 1;
@@ -310,8 +337,15 @@ async function simulateNextBall(matchId) {
     }
 
     await client.query('COMMIT');
+    if (matchReset) {
+      broadcastEvent(matchId, {
+        type: 'match_reset',
+        matchId,
+        currentInnings: 1,
+      });
+    }
     broadcastBall(matchId, insertedBall, scoreboard);
-    if (overCompleted) {
+    if (overCompleted || matchReset) {
       broadcastEvent(matchId, {
         type: 'leaderboard_update',
         matchId,

@@ -144,7 +144,11 @@ export function useMatchSocket(matchId, { onLeaderboardUpdate, onChatMessage } =
           return;
         }
 
-        if (msg.type === 'ball') {
+        if (msg.type === 'match_reset') {
+          seenSeqsRef.current.clear();
+          setBalls([]);
+          setScoreboard({ runs: 0, wickets: 0, legalBalls: 0, overs: '0.0', runRate: 0 });
+        } else if (msg.type === 'ball') {
           const { type: _type, scoreboard: nextScoreboard, ...ballFields } = msg;
           upsertBalls([ballFields]);
           if (nextScoreboard) {
