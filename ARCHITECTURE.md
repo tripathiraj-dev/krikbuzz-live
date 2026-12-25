@@ -1,5 +1,7 @@
 # Krikbuzz Live — Architecture & System Design
 
+**Production Backend (Render):** `https://krikbuzz-live-vhlu.onrender.com` (`wss://krikbuzz-live-vhlu.onrender.com/ws`) • **Blueprint:** [render.yaml](./render.yaml)
+
 ## 1. System Architecture
 
 ```mermaid

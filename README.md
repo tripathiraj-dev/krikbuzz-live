@@ -3,6 +3,8 @@
 A real-time, mobile-first cricket Match Centre featuring ball-by-ball WebSocket streaming, reconnect replay, over-by-over fan predictions, live leaderboard, moderated fan chat, and grounded AI commentary / Q&A powered by Gemini.
 
 > Detailed design notes, data model, replay mechanics, anti-hallucination grounding, and 100k-fan scaling plan live in [ARCHITECTURE.md](./ARCHITECTURE.md).
+>
+> **Live Backend (Render):** `https://krikbuzz-live-vhlu.onrender.com` (Health: [`/api/health`](https://krikbuzz-live-vhlu.onrender.com/api/health) • WebSocket: `wss://krikbuzz-live-vhlu.onrender.com/ws?matchId=demo&since=0`)
 
 ## Feature Status Checklist (M1–M7)
 

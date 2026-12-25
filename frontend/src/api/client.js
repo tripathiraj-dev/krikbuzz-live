@@ -1,5 +1,8 @@
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
-export const WS_URL = (import.meta.env.VITE_WS_URL || 'ws://localhost:8000').replace(/\/$/, '');
+export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
+export const WS_URL = (import.meta.env.VITE_WS_URL || 'ws://localhost:8000')
+  .trim()
+  .replace(/\/ws\/?$/i, '')
+  .replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(message, status, data) {
