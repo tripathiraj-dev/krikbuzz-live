@@ -62,7 +62,7 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-t-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:rounded-2xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl sm:rounded-2xl sm:p-6">
         <div className="mb-5 flex items-center justify-between">
           <div>
             <h2 id="auth-modal-title" className="text-lg font-bold text-white">

@@ -104,7 +104,7 @@ export default function AskMatch({ matchId, onRequireAuth }) {
               className={`flex ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                className={`max-w-[85%] break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                   item.role === 'user'
                     ? 'rounded-tr-sm bg-emerald-500 text-slate-950'
                     : 'rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100'
@@ -154,7 +154,7 @@ export default function AskMatch({ matchId, onRequireAuth }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder={isAuthenticated ? 'Ask about scores, batters, bowlers...' : 'Sign in to ask the match...'}
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
           />
           <button
             type="submit"

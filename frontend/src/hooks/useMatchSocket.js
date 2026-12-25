@@ -105,6 +105,7 @@ export function useMatchSocket(matchId, { onLeaderboardUpdate, onChatMessage } =
   useEffect(() => {
     let unmounted = false;
     let ws = null;
+    let connectTimer = null;
     let reconnectTimer = null;
     let attempt = 0;
 
@@ -122,9 +123,11 @@ export function useMatchSocket(matchId, { onLeaderboardUpdate, onChatMessage } =
         return;
       }
 
-      ws.onopen = () => {
+      const activeSocket = ws;
+
+      activeSocket.onopen = () => {
         if (unmounted) {
-          ws.close();
+          activeSocket.close();
           return;
         }
         attempt = 0;
@@ -132,7 +135,7 @@ export function useMatchSocket(matchId, { onLeaderboardUpdate, onChatMessage } =
         setError(null);
       };
 
-      ws.onmessage = (event) => {
+      activeSocket.onmessage = (event) => {
         if (unmounted) return;
         let msg;
         try {
@@ -165,17 +168,15 @@ export function useMatchSocket(matchId, { onLeaderboardUpdate, onChatMessage } =
         }
       };
 
-      ws.onclose = () => {
+      activeSocket.onclose = () => {
         if (unmounted) return;
         scheduleReconnect();
       };
 
-      ws.onerror = () => {
+      activeSocket.onerror = () => {
         if (unmounted) return;
-        try {
-          ws.close();
-        } catch {
-          // ignore
+        if (activeSocket.readyState === WebSocket.OPEN) {
+          activeSocket.close();
         }
       };
     }
@@ -188,15 +189,23 @@ export function useMatchSocket(matchId, { onLeaderboardUpdate, onChatMessage } =
       reconnectTimer = setTimeout(connect, delay);
     }
 
-    connect();
+    // Defer initial connection by one macrotask so React StrictMode's immediate
+    // dev remount cancels it without logging a premature close warning.
+    connectTimer = setTimeout(connect, 0);
 
     return () => {
       unmounted = true;
+      if (connectTimer) clearTimeout(connectTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (ws) {
+        ws.onmessage = null;
         ws.onclose = null;
         ws.onerror = null;
-        ws.close();
+        if (ws.readyState === WebSocket.CONNECTING) {
+          ws.onopen = () => ws.close();
+        } else if (ws.readyState === WebSocket.OPEN) {
+          ws.close();
+        }
       }
     };
   }, [matchId, upsertBalls]);

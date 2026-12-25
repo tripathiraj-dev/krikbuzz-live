@@ -104,14 +104,14 @@ export default function App() {
         scoreboard={scoreboard}
         currentInnings={currentInnings}
         connectionStatus={connectionStatus}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={handleOpenAuth}
       />
 
-      <main className="mx-auto max-w-3xl px-4 pb-10 pt-3">
+      <main className="mx-auto max-w-3xl px-3 pb-10 pt-3 sm:px-4">
         {/* Mobile-first tab bar */}
         <nav
           aria-label="Match centre sections"
-          className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1"
+          className="mb-4 flex items-center gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/90 p-1"
           role="tablist"
         >
           {TABS.map((tab) => {
@@ -125,7 +125,7 @@ export default function App() {
                 aria-selected={active}
                 aria-controls={`panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`truncate rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-sm ${
+                className={`shrink-0 flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
                   active
                     ? 'bg-emerald-500 text-slate-950 shadow'
                     : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'

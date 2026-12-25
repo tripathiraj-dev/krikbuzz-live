@@ -4,6 +4,9 @@ const { broadcastEvent } = require('./wsHub');
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_TIMEOUT_MS = 10000;
+const GEMINI_RATE_LIMIT_COOLDOWN_MS = 10000;
+
+let geminiCooldownUntil = 0;
 const QA_SYSTEM_INSTRUCTION =
   'Answer ONLY using the provided JSON match stats. NEVER invent, guess, or estimate numbers. If the data cannot answer the question (e.g., player age, weather, other matches, future predictions), refuse clearly by saying the stored match data does not contain that information.';
 const COMMENTARY_SYSTEM_INSTRUCTION =
@@ -109,7 +112,9 @@ async function callGemini({ systemInstruction, prompt, temperature = 0.7, maxOut
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
-    throw new Error(`Gemini API error ${response.status}: ${errText || response.statusText}`);
+    const err = new Error(`Gemini API error ${response.status}: ${errText || response.statusText}`);
+    err.status = response.status;
+    throw err;
   }
 
   const data = await response.json();
@@ -126,6 +131,10 @@ async function callGemini({ systemInstruction, prompt, temperature = 0.7, maxOut
 }
 
 async function generateCommentary(ball) {
+  if (Date.now() < geminiCooldownUntil) {
+    return buildFallbackCommentary(ball);
+  }
+
   const ballJson = formatBallForPrompt(ball);
   try {
     const rawLine = await callGemini({
@@ -137,7 +146,12 @@ async function generateCommentary(ball) {
     const line = normalizeOneLine(rawLine);
     return line || buildFallbackCommentary(ball);
   } catch (err) {
-    if (err.code !== 'GEMINI_MISSING_KEY') {
+    if (err.status === 429) {
+      geminiCooldownUntil = Date.now() + GEMINI_RATE_LIMIT_COOLDOWN_MS;
+      console.warn(
+        `Gemini commentary rate-limited (429); cooling down for ${GEMINI_RATE_LIMIT_COOLDOWN_MS / 1000}s.`
+      );
+    } else if (err.code !== 'GEMINI_MISSING_KEY') {
       console.error(`Gemini commentary failed for match '${ball.match_id}' seq=${ball.seq}:`, err.message);
     }
     return buildFallbackCommentary(ball);

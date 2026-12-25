@@ -84,7 +84,7 @@ export default function FanChat({ matchId, messages, onMessageSent, onRequireAut
                   {msg.userName || msg.user_name || (isMe ? 'You' : `Fan #${msg.user_id}`)}
                 </span>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                  className={`max-w-[85%] break-words rounded-2xl px-3.5 py-2 text-sm ${
                     isMe
                       ? 'rounded-tr-sm bg-emerald-500 text-slate-950'
                       : 'rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100'
@@ -120,7 +120,7 @@ export default function FanChat({ matchId, messages, onMessageSent, onRequireAut
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={isAuthenticated ? 'Type a message...' : 'Sign in to join fan chat...'}
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
           />
           <button
             type="submit"
