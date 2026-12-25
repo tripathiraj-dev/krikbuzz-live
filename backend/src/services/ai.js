@@ -287,6 +287,64 @@ function buildMatchStatsSnapshot(match, balls = []) {
   };
 }
 
+function buildDeterministicAnswer(snapshot, question) {
+  const q = String(question || '').toLowerCase();
+
+  // Refuse clearly out-of-scope questions using only stored match data.
+  if (
+    /\b(weather|rain|temperature|age|birthday|born|height|wife|salary|net worth|stadium|pitch|crowd|umpire|toss|sponsor|next match|who will win|predict|prediction|tomorrow|yesterday|ipl|world cup|ranking)\b/.test(
+      q
+    )
+  ) {
+    return 'The stored match data does not contain that information.';
+  }
+
+  const battingTeam =
+    snapshot.match.currentInnings % 2 === 1 ? snapshot.match.teamA : snapshot.match.teamB;
+
+  if (/\b(top scorer|most runs|highest scorer|leading scorer|best batter|who scored the most)\b/.test(q)) {
+    if (!snapshot.topScorer) {
+      return 'No batting stats are recorded yet in the stored match data.';
+    }
+    const ts = snapshot.topScorer;
+    return `${ts.name} is the top scorer with ${ts.runs} runs off ${ts.balls} balls (4s: ${ts.fours}, 6s: ${ts.sixes}, SR: ${ts.strikeRate}).`;
+  }
+
+  if (/\b(most wickets|top wicket|leading wicket|best bowler|who took the most)\b/.test(q)) {
+    if (!snapshot.topWicketTaker) {
+      return 'No wickets have been taken yet in the stored match data.';
+    }
+    const tw = snapshot.topWicketTaker;
+    return `${tw.name} is the top wicket-taker with ${tw.wickets} wicket${tw.wickets === 1 ? '' : 's'} for ${tw.runs} runs in ${tw.overs} overs (economy: ${tw.economy}).`;
+  }
+
+  if (/\b(run rate|crr|scoring rate)\b/.test(q)) {
+    return `${battingTeam} have a current run rate of ${snapshot.runRate} (${snapshot.score}/${snapshot.wickets} in ${snapshot.overs} overs, innings ${snapshot.match.currentInnings}).`;
+  }
+
+  if (/\b(last|recent|summarize|summary)\b/.test(q) && /\b(ball|balls|over|overs|few)\b/.test(q)) {
+    if (snapshot.last12Balls.length === 0) {
+      return 'No deliveries have been bowled yet in the stored match data.';
+    }
+    const summary = snapshot.last12Balls
+      .slice(-6)
+      .map((b) => {
+        if (b.isWicket) return 'W';
+        if (b.extraType === 'wide') return 'WD';
+        if (b.extraType === 'noball') return 'NB';
+        return String(b.runsBatter + b.runsExtras);
+      })
+      .join(', ');
+    return `Last ${Math.min(6, snapshot.last12Balls.length)} deliveries: ${summary}. Current score: ${battingTeam} ${snapshot.score}/${snapshot.wickets} (${snapshot.overs} overs, CRR ${snapshot.runRate}).`;
+  }
+
+  if (/\b(score|wickets|overs|status|match)\b/.test(q)) {
+    return `${battingTeam} are ${snapshot.score}/${snapshot.wickets} in ${snapshot.overs} overs (innings ${snapshot.match.currentInnings}, CRR ${snapshot.runRate}).`;
+  }
+
+  return null;
+}
+
 async function askMatchQuestion(matchId, question) {
   const normalizedQuestion = typeof question === 'string' ? question.trim() : '';
   if (!normalizedQuestion) {
@@ -320,6 +378,14 @@ async function askMatchQuestion(matchId, question) {
 
   const snapshot = buildMatchStatsSnapshot(match, balls);
 
+  // Skip Gemini call during 429 cooldown and answer directly from grounded DB stats.
+  if (Date.now() < geminiCooldownUntil) {
+    return (
+      buildDeterministicAnswer(snapshot, normalizedQuestion) ||
+      'The stored match data does not contain that information.'
+    );
+  }
+
   try {
     const answer = await callGemini({
       systemInstruction: QA_SYSTEM_INSTRUCTION,
@@ -329,11 +395,21 @@ async function askMatchQuestion(matchId, question) {
     });
     return answer.trim();
   } catch (err) {
-    if (err.code === 'GEMINI_MISSING_KEY') {
-      throw createHttpError(503, 'AI Q&A is unavailable because GEMINI_API_KEY is not configured');
+    if (err.status === 429) {
+      geminiCooldownUntil = Date.now() + GEMINI_RATE_LIMIT_COOLDOWN_MS;
+      console.warn(
+        `Gemini Q&A rate-limited (429); cooling down for ${GEMINI_RATE_LIMIT_COOLDOWN_MS / 1000}s.`
+      );
+    } else if (err.code !== 'GEMINI_MISSING_KEY') {
+      console.error(`Gemini Q&A failed for match '${matchId}':`, err.message);
     }
-    console.error(`Gemini Q&A failed for match '${matchId}':`, err.message);
-    throw createHttpError(502, 'Failed to generate answer from AI service');
+
+    const fallback = buildDeterministicAnswer(snapshot, normalizedQuestion);
+    if (fallback) {
+      return fallback;
+    }
+
+    return 'The stored match data does not contain that information.';
   }
 }
 
