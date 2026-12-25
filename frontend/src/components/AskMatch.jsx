@@ -65,7 +65,7 @@ export default function AskMatch({ matchId, onRequireAuth }) {
       <div className="border-b border-slate-800 px-4 py-3">
         <h2 className="text-sm font-bold text-white">Ask the Match</h2>
         <p className="text-[11px] text-slate-400">
-          Grounded strictly in stored ball-by-ball stats — zero guesswork.
+          Answers come directly from the live ball-by-ball scorecard.
         </p>
       </div>
 

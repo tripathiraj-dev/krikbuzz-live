@@ -118,7 +118,8 @@ For security, `POST /api/auth/signup` **always** assigns `role = 'fan'` and igno
 
 ## AI Usage Log
 
-- **Gemini API (`gemini-3.5-flash-lite`)** is used at runtime for:
-  1. **Non-blocking 1-line commentary:** triggered asynchronously after each ball is committed and broadcast; protected by a 10-second in-memory HTTP `429` cooldown with deterministic fallback commentary.
-  2. **Grounded Match Q&A (`POST /api/matches/:id/ask`):** strictly constrained to a JSON stats snapshot computed from PostgreSQL `balls`, refusing out-of-scope questions.
-- **AI coding assistance:** Used during development to scaffold modular backend/frontend files, unit tests (`node:test`), and documentation (`README.md`, `ARCHITECTURE.md`). All generated code was verified against automated tests and production builds.
+- **Runtime (Gemini `gemini-3.5-flash-lite`):**
+  1. One-line ball commentary (async after WS broadcast, 10s cooldown on HTTP `429` with fallback text).
+  2. Fan chat moderation (keyword check + Gemini `ALLOW`/`BLOCK` returning HTTP `422`).
+  3. Match Q&A (`POST /api/matches/:id/ask`) answered strictly from stored `balls` stats JSON.
+- **Development:** Used AI assistance for boilerplate scaffolding, test cases, and doc formatting. Everything was reviewed, edited, and verified against `npm test` and `npm run build`.
