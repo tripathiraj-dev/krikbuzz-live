@@ -4,6 +4,8 @@ A real-time, mobile-first cricket Match Centre featuring ball-by-ball WebSocket 
 
 > Detailed design notes, data model, replay mechanics, anti-hallucination grounding, and 100k-fan scaling plan live in [ARCHITECTURE.md](./ARCHITECTURE.md).
 >
+> **Live Frontend (Vercel):** https://krikbuzz-live-gamma-pink.vercel.app
+>
 > **Live Backend (Render):** `https://krikbuzz-live-vhlu.onrender.com` (Health: [`/api/health`](https://krikbuzz-live-vhlu.onrender.com/api/health) • WebSocket: `wss://krikbuzz-live-vhlu.onrender.com/ws?matchId=demo&since=0`)
 
 ## Feature Status Checklist (M1–M7)
