@@ -7,11 +7,20 @@ const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-const rawOrigins = process.env.CORS_ORIGIN || process.env.FRONTEND_URL || 'http://localhost:5173';
-const allowedOrigins = rawOrigins
-  .split(',')
-  .map((origin) => origin.trim().replace(/\/$/, ''))
-  .filter(Boolean);
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'https://krikbuzz-live-gamma-pink.vercel.app',
+];
+const rawOrigins = process.env.CORS_ORIGIN || process.env.FRONTEND_URL || '';
+const allowedOrigins = Array.from(
+  new Set([
+    ...DEFAULT_ALLOWED_ORIGINS,
+    ...rawOrigins
+      .split(',')
+      .map((origin) => origin.trim().replace(/\/$/, ''))
+      .filter(Boolean),
+  ])
+);
 
 app.use(
   cors({
