@@ -13,8 +13,8 @@ async function start() {
   const server = http.createServer(app);
   attachWsServer(server);
 
-  server.listen(port, () => {
-    console.log(`Server listening on http://localhost:${port} (WebSocket at /ws)`);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`Server listening on http://0.0.0.0:${port} (WebSocket at /ws)`);
   });
 
   try {
