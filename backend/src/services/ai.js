@@ -11,6 +11,8 @@ const QA_SYSTEM_INSTRUCTION =
   'Answer ONLY using the provided JSON match stats. NEVER invent, guess, or estimate numbers. If the data cannot answer the question (e.g., player age, weather, other matches, future predictions), refuse clearly by saying the stored match data does not contain that information.';
 const COMMENTARY_SYSTEM_INSTRUCTION =
   'You are a lively cricket commentator. Write EXACTLY 1 punchy cricket commentary line using ONLY the provided ball JSON (batter, bowler, runs, extras, wicket, over). Do not invent players, venues, or extra facts. Do not wrap in quotes.';
+const MODERATION_SYSTEM_INSTRUCTION =
+  'You are a strict cricket fan chat moderator. Reply with EXACTLY one word: "BLOCK" if the message contains abuse, harassment, slurs, hate speech, threats, severe profanity, or spam/scam links; otherwise reply "ALLOW".';
 
 function createHttpError(statusCode, message) {
   const err = new Error(message);
@@ -335,6 +337,29 @@ async function askMatchQuestion(matchId, question) {
   }
 }
 
+async function moderateChatWithAI(text) {
+  if (Date.now() < geminiCooldownUntil) {
+    return { allowed: true, skipped: true };
+  }
+
+  try {
+    const raw = await callGemini({
+      systemInstruction: MODERATION_SYSTEM_INSTRUCTION,
+      prompt: `Message to moderate:\n${text}`,
+      temperature: 0,
+      maxOutputTokens: 10,
+    });
+    const verdict = raw.trim().toUpperCase();
+    return { allowed: !verdict.startsWith('BLOCK'), skipped: false };
+  } catch (err) {
+    if (err.status === 429) {
+      geminiCooldownUntil = Date.now() + GEMINI_RATE_LIMIT_COOLDOWN_MS;
+    }
+    // Fail open on missing key / transient API errors; keyword filter still protects chat.
+    return { allowed: true, skipped: true };
+  }
+}
+
 module.exports = {
   QA_SYSTEM_INSTRUCTION,
   buildFallbackCommentary,
@@ -342,4 +367,5 @@ module.exports = {
   generateCommentary,
   generateAndBroadcastCommentary,
   askMatchQuestion,
+  moderateChatWithAI,
 };

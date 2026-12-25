@@ -5,7 +5,7 @@ const { getMatchScoreboard } = require('../services/scoreboard');
 const { simulateNextBall } = require('../services/simulator');
 const { submitPrediction, getLeaderboard } = require('../services/predictions');
 const { askMatchQuestion } = require('../services/ai');
-const { postChatMessage } = require('../services/chat');
+const { postChatMessage, getChatMessages } = require('../services/chat');
 
 const router = express.Router();
 
@@ -108,6 +108,16 @@ router.post('/:id/ask', requireAuth, async (req, res, next) => {
     const { question } = req.body || {};
     const answer = await askMatchQuestion(matchId, question);
     res.json({ answer });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id/chat', async (req, res, next) => {
+  try {
+    const matchId = req.params.id;
+    const messages = await getChatMessages(matchId);
+    res.json({ messages });
   } catch (err) {
     next(err);
   }

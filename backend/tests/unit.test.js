@@ -156,6 +156,12 @@ test('chat rate limiter rejects the 6th message within 10 seconds with 429', asy
       () => postChatMessage({ matchId: 'demo', user, text: 'Cheer 6' }),
       (err) => err.statusCode === 429
     );
+
+    // Keyword moderation blocks abusive text with 422 even when Gemini is unavailable.
+    await assert.rejects(
+      () => postChatMessage({ matchId: 'demo', user: { id: 78, name: 'Other' }, text: 'this is spam' }),
+      (err) => err.statusCode === 422
+    );
   } finally {
     pool.query = origQuery;
     resetRateLimits();

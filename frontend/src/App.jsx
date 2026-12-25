@@ -82,6 +82,16 @@ export default function App() {
       .catch(() => {
         // Header falls back to default demo match metadata gracefully.
       });
+
+    apiFetch(`/api/matches/${encodeURIComponent(MATCH_ID)}/chat`)
+      .then((data) => {
+        if (Array.isArray(data?.messages)) {
+          setChatMessages(data.messages);
+        }
+      })
+      .catch(() => {
+        // Chat falls back to live-only messages if history fetch fails.
+      });
   }, []);
 
   const currentInnings = useMemo(() => {

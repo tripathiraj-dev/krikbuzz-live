@@ -1,5 +1,6 @@
 const pool = require('../db/pool');
 const { broadcastEvent } = require('./wsHub');
+const { moderateChatWithAI } = require('./ai');
 
 const RATE_LIMIT_MAX_MESSAGES = 5;
 const RATE_LIMIT_WINDOW_MS = 10_000;
@@ -63,6 +64,11 @@ async function postChatMessage({ matchId, user, text }) {
   checkRateLimit(user.id);
   moderateMessage(normalizedText);
 
+  const aiMod = await moderateChatWithAI(normalizedText);
+  if (!aiMod.allowed) {
+    throw createHttpError(422, 'Message rejected by AI moderation');
+  }
+
   const matchCheck = await pool.query('SELECT id FROM matches WHERE id = $1', [matchId]);
   if (matchCheck.rows.length === 0) {
     throw createHttpError(404, `Match '${matchId}' not found`);
@@ -88,6 +94,25 @@ async function postChatMessage({ matchId, user, text }) {
   return message;
 }
 
+async function getChatMessages(matchId, limit = 100) {
+  const matchCheck = await pool.query('SELECT id FROM matches WHERE id = $1', [matchId]);
+  if (matchCheck.rows.length === 0) {
+    throw createHttpError(404, `Match '${matchId}' not found`);
+  }
+
+  const { rows } = await pool.query(
+    `SELECT c.id, c.match_id, c.user_id, u.name AS "userName", c.text, c.created_at
+     FROM chat_messages c
+     JOIN users u ON u.id = c.user_id
+     WHERE c.match_id = $1
+     ORDER BY c.created_at DESC
+     LIMIT $2`,
+    [matchId, limit]
+  );
+
+  return rows.reverse();
+}
+
 function resetRateLimits() {
   userMessageTimestamps.clear();
 }
@@ -96,5 +121,6 @@ module.exports = {
   RATE_LIMIT_MAX_MESSAGES,
   RATE_LIMIT_WINDOW_MS,
   postChatMessage,
+  getChatMessages,
   resetRateLimits,
 };

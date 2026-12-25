@@ -109,7 +109,8 @@ For security, `POST /api/auth/signup` **always** assigns `role = 'fan'` and igno
 | `POST` | `/api/matches/:id/simulate` | Admin (`requireAuth` + `requireAdmin`) | — | `201` `{ ball, scoreboard }` (`401` unauth, `403` fan) |
 | `POST` | `/api/matches/:id/predictions` | Bearer JWT | `{ innings, over, bucket }` (`'0-5' \| '6-10' \| '11+'`) | `201` `{ prediction }` (`409` locked or duplicate) |
 | `GET` | `/api/matches/:id/leaderboard` | Public | — | `200` `{ leaderboard: [{ userId, name, totalPoints, correctCount }] }` |
-| `POST` | `/api/matches/:id/chat` | Bearer JWT | `{ text }` | `201` `{ message }` (`422` moderation, `429` >5/10s) |
+| `GET` | `/api/matches/:id/chat` | Public | — | `200` `{ messages: [...] }` (recent chat history) |
+| `POST` | `/api/matches/:id/chat` | Bearer JWT | `{ text }` | `201` `{ message }` (`422` AI/keyword moderation, `429` >5/10s) |
 | `POST` | `/api/matches/:id/ask` | Bearer JWT | `{ question }` | `200` `{ answer }` (DB-grounded stats only) |
 | `WS` | `/ws` | Public | `?matchId=<id>&since=<seq>` | Emits `ball`, `commentary_update`, `leaderboard_update`, `chat`, `match_reset` |
 
