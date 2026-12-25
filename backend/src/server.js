@@ -7,7 +7,7 @@ const { startSimulator, stopSimulator } = require('./services/simulator');
 const { attachWsServer, closeWsServer } = require('./services/wsHub');
 
 const port = Number(process.env.PORT) || 8000;
-const simulatorIntervalMs = Number(process.env.SIMULATOR_INTERVAL_MS) || 4500;
+const simulatorIntervalMs = Number(process.env.SIMULATOR_INTERVAL_MS) || 3000;
 
 async function start() {
   const server = http.createServer(app);
